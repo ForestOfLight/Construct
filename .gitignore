@@ -2,7 +2,8 @@
 /build
 /.regolith
 docs/superpowers
-.claude
+.claude/*
+!.claude/skills/
 node_modules/
 coverage/
 .worktrees

@@ -17,6 +17,8 @@ export default [
       '**/scripts/blockAtlas.js',
       '**/scripts/blockModels.js',
       '**/scripts/blocks.js',
+      // Standalone Node tools bundled with Claude skills, not pack code
+      '.claude/**',
     ]
   },
   js.configs.recommended,
