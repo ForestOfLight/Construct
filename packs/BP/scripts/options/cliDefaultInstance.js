@@ -12,7 +12,7 @@ function getInstanceChoices() {
 
 const builderOption = new BuilderChoiceOption({
     identifier: 'cliDefaultInstance',
-    order: 5,
+    order: 6,
     displayName: { translate: 'construct.option.clidefaultinstance.name' },
     description: { translate: 'construct.option.clidefaultinstance.description' },
     choices: () => [USE_STANDING_LOCATION, ...getInstanceChoices()],
