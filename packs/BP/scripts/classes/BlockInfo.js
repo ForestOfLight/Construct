@@ -1,8 +1,9 @@
-import { GameMode, system, world } from '@minecraft/server';
+import { EntityComponentTypes, GameMode, system, world } from '@minecraft/server';
 import { Raycaster } from '../classes/Raycaster';
 import { fetchMatchingItemSlot } from '../utils';
 import { Builders } from './Builder/Builders';
 import { isBannedBlock } from '../options/fastEasyPlace';
+import { StorageItems } from './Materials/StorageItems';
 
 class BlockInfo {
     static shownToLastTick = new Set();
@@ -71,9 +72,18 @@ class BlockInfo {
     }
 
     static getSupplyMessage(player, hit) {
-        if (player.getGameMode() !== GameMode.Survival || fetchMatchingItemSlot(player, hit.block?.permutation.getItemStack()?.typeId))
+        if (player.getGameMode() !== GameMode.Survival || BlockInfo.hasSupply(player, hit.block?.permutation.getItemStack()?.typeId))
             return { text: '' };
         return { translate: 'construct.blockinfo.nosupply' };
+    }
+
+    static hasSupply(player, itemId) {
+        if (fetchMatchingItemSlot(player, itemId))
+            return true;
+        if (!itemId || !Builders.get(player.id).isOptionEnabled('pullItemsFromShulkers'))
+            return false;
+        const inventory = player.getComponent(EntityComponentTypes.Inventory)?.container;
+        return inventory !== void 0 && StorageItems.hasItem(inventory, itemId);
     }
 
     static getEasyPlaceMessage(player, hit) {

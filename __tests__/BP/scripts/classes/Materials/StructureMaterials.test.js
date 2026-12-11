@@ -57,9 +57,9 @@ describe('StructureMaterials.subtractInventory', () => {
         });
     });
 
-    it('subtracts shulker box contents when includeItemInventories is set', () => {
+    it('subtracts storage item contents when includeStorageItems is set', () => {
         const input = materials();
-        const remaining = StructureMaterials.subtractInventory(input, fakeContainer(inventory), { includeItemInventories: true });
+        const remaining = StructureMaterials.subtractInventory(input, fakeContainer(inventory), { includeStorageItems: true });
         expect(remaining).toEqual({ 'minecraft:stone': { count: 16, stackSize: 64 } });
         expect(input['minecraft:stone'].count, 'input is not mutated').toBe(100);
     });
@@ -72,7 +72,7 @@ describe('StructureMaterials.subtractInventory', () => {
             amount: 1,
             getItem: () => ({ getComponent: () => { throw new Error('invalid container'); } })
         });
-        const remaining = StructureMaterials.subtractInventory(materials(), container, { includeItemInventories: true });
+        const remaining = StructureMaterials.subtractInventory(materials(), container, { includeStorageItems: true });
         expect(remaining).toEqual(materials());
     });
 });

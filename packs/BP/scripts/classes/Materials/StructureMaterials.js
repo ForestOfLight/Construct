@@ -1,7 +1,8 @@
-import { ItemComponentTypes, ItemStack, system } from "@minecraft/server";
+import { ItemStack, system } from "@minecraft/server";
 import { Vector } from "../../lib/Vector";
 import { InstanceNotPlacedError } from "../Errors/InstanceNotPlacedError";
 import { StructureBlockConverter } from "../Structure/StructureBlockConverter";
+import { StorageItems } from "./StorageItems";
 
 class StructureMaterials {
     instance;
@@ -144,22 +145,22 @@ class StructureMaterials {
         return formattedStackCount;
     }
 
-    static subtractInventory(materials, container, { includeItemInventories = false } = {}) {
+    static subtractInventory(materials, container, { includeStorageItems = false } = {}) {
         const remaining = {};
         for (const [typeId, entry] of Object.entries(materials))
             remaining[typeId] = { count: entry.count, stackSize: entry.stackSize };
-        StructureMaterials.#subtractContainer(remaining, container, includeItemInventories);
+        StructureMaterials.#subtractContainer(remaining, container, includeStorageItems);
         return remaining;
     }
 
-    static #subtractContainer(remaining, container, includeItemInventories) {
+    static #subtractContainer(remaining, container, includeStorageItems) {
         for (let slotIndex = 0; slotIndex < container.size; slotIndex++) {
             const slot = container.getSlot(slotIndex);
             if (!slot.hasItem())
                 continue;
             StructureMaterials.#subtractAmount(remaining, slot.typeId, slot.amount);
-            if (includeItemInventories) {
-                const itemContainer = StructureMaterials.#getItemInventoryContainer(slot);
+            if (includeStorageItems) {
+                const itemContainer = StorageItems.getContainer(slot.getItem());
                 if (itemContainer)
                     StructureMaterials.#subtractContainer(remaining, itemContainer, false);
             }
@@ -173,15 +174,6 @@ class StructureMaterials {
         entry.count -= amount;
         if (entry.count <= 0)
             delete remaining[typeId];
-    }
-
-    static #getItemInventoryContainer(slot) {
-        try {
-            const container = slot.getItem()?.getComponent(ItemComponentTypes.Inventory)?.container;
-            return container?.isValid ? container : void 0;
-        } catch {
-            return void 0;
-        }
     }
 }
 

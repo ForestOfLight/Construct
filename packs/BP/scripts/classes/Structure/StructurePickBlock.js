@@ -2,6 +2,8 @@ import { EntityComponentTypes, EquipmentSlot, GameMode } from "@minecraft/server
 import { fetchMatchingItemSlotIndex } from "../../utils";
 import { Raycaster } from "../Raycaster";
 import { StructureBlockConverter } from "./StructureBlockConverter";
+import { StorageItems } from "../Materials/StorageItems";
+import { pullItemsFromShulkers } from "../../options/pullItemsFromShulkers";
 
 export class StructurePickBlock {
     static #HOTBAR_ITEM_SLOTS = 9;
@@ -13,10 +15,33 @@ export class StructurePickBlock {
         const itemSlotIndexToUse = fetchMatchingItemSlotIndex(player, placeableItemStack?.typeId);
         const equippableComponent = player.getComponent(EntityComponentTypes.Equippable);
         const mainHandSlot = equippableComponent?.getEquipmentSlot(EquipmentSlot.Mainhand);
-        if (itemSlotIndexToUse)
+        if (itemSlotIndexToUse !== void 0)
             StructurePickBlock.#swapItemIntoHotbar(player, itemSlotIndexToUse, mainHandSlot);
-        else if (player.getGameMode() === GameMode.Creative)
+        else if (!StructurePickBlock.#tryPickBlockFromStorageItem(player, mainHandSlot, placeableItemStack.typeId)
+            && player.getGameMode() === GameMode.Creative)
             StructurePickBlock.#pickBlockCreative(player, mainHandSlot, placeableItemStack);
+    }
+
+    static #tryPickBlockFromStorageItem(player, mainHandSlot, typeId) {
+        if (!pullItemsFromShulkers.isEnabled(player.id))
+            return false;
+        const inventoryContainer = player.getComponent(EntityComponentTypes.Inventory)?.container;
+        if (!inventoryContainer)
+            return false;
+        const match = StorageItems.findLargestStack(inventoryContainer, typeId);
+        if (!match)
+            return false;
+        const firstEmptySlotNum = inventoryContainer.firstEmptySlot();
+        if (firstEmptySlotNum === void 0) {
+            player.onScreenDisplay.setActionBar({ translate: 'construct.pickblock.inventoryfull' });
+            return true;
+        }
+        const itemStack = StorageItems.takeItems(match);
+        if (!itemStack)
+            return false;
+        inventoryContainer.setItem(firstEmptySlotNum, itemStack);
+        StructurePickBlock.#swapItemIntoHotbar(player, firstEmptySlotNum, mainHandSlot);
+        return true;
     }
 
     static #getItemStackFromTargetedStructure(player) {

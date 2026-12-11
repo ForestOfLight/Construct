@@ -3,6 +3,7 @@ import { FormCancelationReason } from '@minecraft/server-ui';
 import { specialItemPlacementConversions } from './options/easyPlaceConversions';
 import { blocks, block_sounds } from './blocks';
 import { blockPlacementSignal } from './classes/BlockPlacementSignal';
+import { StorageItems } from './classes/Materials/StorageItems';
 
 export async function forceShow(player, form, timeout = Infinity) {
     const startTick = system.currentTick;
@@ -50,7 +51,7 @@ export function fetchMatchingItemSlotIndex(entity, itemToMatchId) {
     return smallestItemSlotIndex;
 }
 
-export function hasItems(entity, itemIds) {
+export function hasItems(entity, itemIds, { includeStorageItems = false } = {}) {
     if (itemIds.length === 0)
         return false;
     const inventory = entity.getComponent(EntityComponentTypes.Inventory)?.container;
@@ -63,6 +64,12 @@ export function hasItems(entity, itemIds) {
         const itemStack = inventory.getItem(index);
         if (itemStack && missingCounts[itemStack.typeId] !== void 0)
             missingCounts[itemStack.typeId] -= itemStack.amount;
+    }
+    if (includeStorageItems) {
+        for (const itemId of Object.keys(missingCounts)) {
+            if (missingCounts[itemId] > 0)
+                missingCounts[itemId] -= StorageItems.countItems(inventory, itemId);
+        }
     }
     return Object.values(missingCounts).every((count) => count <= 0);
 }
@@ -79,12 +86,14 @@ export function applyConversionPatterns(id, patterns, typeRegistry = ItemTypes) 
     return void 0;
 }
 
-export function placeBlock(player, placedBlock, blockToPlace, itemIdsToConsume = []) {
+export function placeBlock(player, placedBlock, blockToPlace, itemIdsToConsume = [], { includeStorageItems = false } = {}) {
     system.run(() => {
         for (const itemId of itemIdsToConsume) {
             const itemSlot = fetchMatchingItemSlot(player, itemId);
             if (itemSlot)
                 consumeItem(player, itemSlot);
+            else if (includeStorageItems)
+                consumeItemFromStorageItem(player, itemId);
         }
         placedBlock.setPermutation(blockToPlace);
         handleWaterlogging(placedBlock, blockToPlace);
@@ -105,11 +114,28 @@ function consumeItem(player, itemSlot) {
         giveItem(player, itemSlot, new ItemStack(returnedItemId));
 }
 
+function consumeItemFromStorageItem(player, itemId) {
+    const inventory = player.getComponent(EntityComponentTypes.Inventory)?.container;
+    if (!inventory)
+        return;
+    const match = StorageItems.findSmallestStack(inventory, itemId);
+    if (!match)
+        return;
+    StorageItems.takeItems(match, 1);
+    const returnedItemIds = applyConversionPatterns(itemId, specialItemPlacementConversions) || [];
+    for (const returnedItemId of returnedItemIds)
+        giveItemOrDrop(player, new ItemStack(returnedItemId));
+}
+
 function giveItem(player, preferredSlot, itemStack) {
     if (!preferredSlot.hasItem()) {
         preferredSlot.setItem(itemStack);
         return;
     }
+    giveItemOrDrop(player, itemStack);
+}
+
+function giveItemOrDrop(player, itemStack) {
     const leftover = player.getComponent(EntityComponentTypes.Inventory)?.container?.addItem(itemStack);
     if (leftover)
         player.dimension.spawnItem(leftover, player.location);

@@ -5,11 +5,13 @@ import './classes/BlockChangeWatcher';
 // Admin Options
 import './options/admin/disableEasyPlace';
 import './options/admin/disableFastEasyPlace';
+import './options/admin/disablePullItemsFromShulkers';
 
 // Options
 import './options/easyPlace';
 import './options/fastEasyPlace';
 import './options/materialGrabber';
+import './options/pullItemsFromShulkers';
 import './options/defaultRenderMode';
 import './options/cliDefaultInstance';
 
