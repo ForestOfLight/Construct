@@ -4,6 +4,7 @@ import { MaterialGrabberForm } from '../classes/Materials/MaterialGrabberForm';
 import { Builders } from '../classes/Builder/Builders';
 import { instanceCollection } from '../classes/Instance/InstanceCollection';
 import { StructureMaterials } from '../classes/Materials/StructureMaterials';
+import { StorageItems } from '../classes/Materials/StorageItems';
 
 const builderOption = new BuilderOption({
     identifier: 'materialGrabber',
@@ -109,11 +110,8 @@ function transferMaterialsToPlayer(player, targetContainer, materials) {
     if (!playerContainer)
         return;
     const stillNeeded = StructureMaterials.subtractInventory(materials, playerContainer, { includeStorageItems: true });
-    let transferCount = 0;
-    for (let slotIndex = 0; slotIndex < targetContainer.size; slotIndex++) {
-        const slot = targetContainer.getSlot(slotIndex);
-        transferCount += tryTransferToPlayer(slot, playerContainer, stillNeeded);
-    }
+    let transferCount = transferFromContainer(targetContainer, playerContainer, stillNeeded);
+    transferCount += transferFromStorageItems(targetContainer, playerContainer, stillNeeded);
     playSoundEffect(player, transferCount);
     sendTransferMessage(player, transferCount);
 }
@@ -134,6 +132,24 @@ function tryTransferToPlayer(slot, playerContainer, stillNeeded) {
     if (grabAmount > 0)
         return tryTransferAmountToPlayer(slot, playerContainer, stillNeeded, grabAmount);
     return 0;
+}
+
+function transferFromContainer(container, playerContainer, stillNeeded) {
+    let transferCount = 0;
+    for (let slotIndex = 0; slotIndex < container.size; slotIndex++)
+        transferCount += tryTransferToPlayer(container.getSlot(slotIndex), playerContainer, stillNeeded);
+    return transferCount;
+}
+
+function transferFromStorageItems(targetContainer, playerContainer, stillNeeded) {
+    let transferCount = 0;
+    for (const { storageSlot, storageItemStack, storageContainer } of StorageItems.findStorageContainers(targetContainer)) {
+        const storageTransferCount = transferFromContainer(storageContainer, playerContainer, stillNeeded);
+        if (storageTransferCount > 0)
+            storageSlot.setItem(storageItemStack);
+        transferCount += storageTransferCount;
+    }
+    return transferCount;
 }
 
 function playSoundEffect(player, transferCount) {
