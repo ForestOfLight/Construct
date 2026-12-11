@@ -11,8 +11,8 @@ vi.mock('../../../../../packs/BP/scripts/classes/Structure/StructureBlockConvert
 const { Raycaster } = await import('../../../../../packs/BP/scripts/classes/Raycaster');
 const { StructureBlockConverter } = await import('../../../../../packs/BP/scripts/classes/Structure/StructureBlockConverter');
 const { StructurePickBlock } = await import('../../../../../packs/BP/scripts/classes/Structure/StructurePickBlock.js');
-const { pullItemsFromStorageItems } = await import('../../../../../packs/BP/scripts/options/pullItemsFromStorageItems.js');
-const { disablePullItemsFromStorageItems } = await import('../../../../../packs/BP/scripts/options/admin/disablePullItemsFromStorageItems.js');
+const { pullItemsFromShulkers } = await import('../../../../../packs/BP/scripts/options/pullItemsFromShulkers.js');
+const { disablePullItemsFromShulkers } = await import('../../../../../packs/BP/scripts/options/admin/disablePullItemsFromShulkers.js');
 
 const PLAYER_ID = 'player1';
 
@@ -48,10 +48,10 @@ function fakePlayer(inventory, gameMode = GameMode.Survival) {
 }
 
 function enableOption(value = true) {
-    world.setDynamicProperty(pullItemsFromStorageItems.dynamicPropertyKey(PLAYER_ID), value);
+    world.setDynamicProperty(pullItemsFromShulkers.dynamicPropertyKey(PLAYER_ID), value);
 }
 
-describe('StructurePickBlock with pullItemsFromStorageItems', () => {
+describe('StructurePickBlock with pullItemsFromShulkers', () => {
     let box;
     let inventory;
 
@@ -85,7 +85,7 @@ describe('StructurePickBlock with pullItemsFromStorageItems', () => {
 
     it('does nothing with storage items when an admin disabled the option', () => {
         enableOption();
-        world.setDynamicProperty(disablePullItemsFromStorageItems.dynamicPropertyKey(), true);
+        world.setDynamicProperty(disablePullItemsFromShulkers.dynamicPropertyKey(), true);
         const player = fakePlayer(inventory);
 
         StructurePickBlock.perform(player);

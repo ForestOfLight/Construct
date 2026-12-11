@@ -6,7 +6,7 @@ import { bannedBlocks, whitelistedBlockStates, bannedDimensionBlocks } from './e
 import { hasItems, placeBlock } from '../utils';
 import { Builders } from '../classes/Builder/Builders';
 import { disableEasyPlace } from './admin/disableEasyPlace';
-import { pullItemsFromStorageItems } from './pullItemsFromStorageItems';
+import { pullItemsFromShulkers } from './pullItemsFromShulkers';
 
 const builderOption = new BuilderOption({
     identifier: 'easyPlace',
@@ -120,7 +120,7 @@ function isSupported(worldBlock, permutationToPlace) {
 
 function tryPlaceBlockSurvival(event, player, block, permutation) {
     const itemIdsToConsume = StructureBlockConverter.toPlaceableItemStacks(permutation).map((itemStack) => itemStack.typeId);
-    const consumeOptions = { includeStorageItems: pullItemsFromStorageItems.isEnabled(player.id) };
+    const consumeOptions = { includeStorageItems: pullItemsFromShulkers.isEnabled(player.id) };
     if (hasItems(player, itemIdsToConsume, consumeOptions)) {
         event.cancel = true;
         placeBlock(player, block, permutation, itemIdsToConsume, consumeOptions);

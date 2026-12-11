@@ -8,7 +8,7 @@ import { PlayerRunners } from '../classes/Builder/PlayerRunners';
 import { Vector } from '../lib/Vector';
 import { StructureBlockConverter } from '../classes/Structure/StructureBlockConverter';
 import { disableFastEasyPlace } from './admin/disableFastEasyPlace';
-import { pullItemsFromStorageItems } from './pullItemsFromStorageItems';
+import { pullItemsFromShulkers } from './pullItemsFromShulkers';
 
 const locationsPlacedLastTick = new Set();
 const ACTION_ITEM = 'construct:easy_place';
@@ -171,7 +171,7 @@ function isSupported(worldBlock, permutationToPlace) {
 
 function tryPlaceBlockSurvival(player, block, permutation) {
     const itemIdsToConsume = StructureBlockConverter.toPlaceableItemStacks(permutation).map((itemStack) => itemStack.typeId);
-    const consumeOptions = { includeStorageItems: pullItemsFromStorageItems.isEnabled(player.id) };
+    const consumeOptions = { includeStorageItems: pullItemsFromShulkers.isEnabled(player.id) };
     if (hasItems(player, itemIdsToConsume, consumeOptions))
         placeBlock(player, block, permutation, itemIdsToConsume, consumeOptions);
 }

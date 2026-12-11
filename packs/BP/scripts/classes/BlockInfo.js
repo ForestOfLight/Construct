@@ -80,7 +80,7 @@ class BlockInfo {
     static hasSupply(player, itemId) {
         if (fetchMatchingItemSlot(player, itemId))
             return true;
-        if (!itemId || !Builders.get(player.id).isOptionEnabled('pullItemsFromStorageItems'))
+        if (!itemId || !Builders.get(player.id).isOptionEnabled('pullItemsFromShulkers'))
             return false;
         const inventory = player.getComponent(EntityComponentTypes.Inventory)?.container;
         return inventory !== void 0 && StorageItems.hasItem(inventory, itemId);

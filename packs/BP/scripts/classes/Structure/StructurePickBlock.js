@@ -3,7 +3,7 @@ import { fetchMatchingItemSlotIndex } from "../../utils";
 import { Raycaster } from "../Raycaster";
 import { StructureBlockConverter } from "./StructureBlockConverter";
 import { StorageItems } from "../Materials/StorageItems";
-import { pullItemsFromStorageItems } from "../../options/pullItemsFromStorageItems";
+import { pullItemsFromShulkers } from "../../options/pullItemsFromShulkers";
 
 export class StructurePickBlock {
     static #HOTBAR_ITEM_SLOTS = 9;
@@ -23,7 +23,7 @@ export class StructurePickBlock {
     }
 
     static #tryPickBlockFromStorageItem(player, mainHandSlot, typeId) {
-        if (!pullItemsFromStorageItems.isEnabled(player.id))
+        if (!pullItemsFromShulkers.isEnabled(player.id))
             return false;
         const inventoryContainer = player.getComponent(EntityComponentTypes.Inventory)?.container;
         if (!inventoryContainer)

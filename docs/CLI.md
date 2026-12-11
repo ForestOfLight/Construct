@@ -139,7 +139,7 @@ Change one of your builder options. Must be run as a player source.
 | `easyPlace` | `true`, `false` |
 | `fastEasyPlace` | `true`, `false` |
 | `materialGrabber` | `true`, `false` |
-| `pullItemsFromStorageItems` | `true`, `false` |
+| `pullItemsFromShulkers` | `true`, `false` |
 | `defaultRenderMode` | `default`, `performance`, `previewOnly`, `classic` |
 | `cliDefaultInstance` | `standing` (use standing location), or the name of any instance. Wrap names that contain spaces in quotes. |
  
@@ -157,7 +157,7 @@ Change a world-wide admin option. Requires admin (operator) permission. Run with
 |---|---|---|
 | `disableEasyPlace` | `true`, `false` | Locks `easyPlace` off for every builder. Players' own settings are kept and come back once this is turned off. |
 | `disableFastEasyPlace` | `true`, `false` | Locks `fastEasyPlace` off for every builder. Players' own settings are kept and come back once this is turned off. |
-| `disablePullItemsFromStorageItems` | `true`, `false` | Locks `pullItemsFromStorageItems` off for every builder. Players' own settings are kept and come back once this is turned off. |
+| `disablePullItemsFromShulkers` | `true`, `false` | Locks `pullItemsFromShulkers` off for every builder. Players' own settings are kept and come back once this is turned off. |
 
 > State is saved per-world via dynamic properties.
 
