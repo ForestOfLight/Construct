@@ -54,6 +54,14 @@ describe('StorageItems searching', () => {
         inventory = new Container({ size: 36, items: { 2: a.itemStack, 4: stack('minecraft:stone', 64), 9: b.itemStack } });
     });
 
+    it('finds every storage item container with its slot', () => {
+        const found = [...StorageItems.findStorageContainers(inventory)];
+        expect(found).toHaveLength(2);
+        expect(found.map(({ storageItemStack }) => storageItemStack.typeId)).toEqual(['minecraft:shulker_box', 'minecraft:bundle']);
+        expect(found[0].storageContainer.getItem(3).typeId).toBe('minecraft:dirt');
+        expect(found[1].storageSlot.getItem().typeId).toBe('minecraft:bundle');
+    });
+
     it('counts only items inside storage items', () => {
         expect(StorageItems.countItems(inventory, 'minecraft:stone')).toBe(50);
         expect(StorageItems.countItems(inventory, 'minecraft:dirt')).toBe(5);

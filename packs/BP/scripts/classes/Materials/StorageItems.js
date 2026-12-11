@@ -10,15 +10,20 @@ export class StorageItems {
         }
     }
 
-    static *findItems(inventoryContainer, typeId) {
+    static *findStorageContainers(inventoryContainer) {
         for (let storageSlotIndex = 0; storageSlotIndex < inventoryContainer.size; storageSlotIndex++) {
             const storageSlot = inventoryContainer.getSlot(storageSlotIndex);
             if (!storageSlot.hasItem())
                 continue;
             const storageItemStack = storageSlot.getItem();
             const storageContainer = StorageItems.getContainer(storageItemStack);
-            if (!storageContainer)
-                continue;
+            if (storageContainer)
+                yield { storageSlot, storageItemStack, storageContainer };
+        }
+    }
+
+    static *findItems(inventoryContainer, typeId) {
+        for (const { storageSlot, storageItemStack, storageContainer } of StorageItems.findStorageContainers(inventoryContainer)) {
             for (let index = 0; index < storageContainer.size; index++) {
                 const itemStack = storageContainer.getItem(index);
                 if (itemStack?.typeId === typeId)

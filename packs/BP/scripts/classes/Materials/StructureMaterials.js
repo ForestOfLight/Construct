@@ -156,15 +156,13 @@ class StructureMaterials {
     static #subtractContainer(remaining, container, includeStorageItems) {
         for (let slotIndex = 0; slotIndex < container.size; slotIndex++) {
             const slot = container.getSlot(slotIndex);
-            if (!slot.hasItem())
-                continue;
-            StructureMaterials.#subtractAmount(remaining, slot.typeId, slot.amount);
-            if (includeStorageItems) {
-                const itemContainer = StorageItems.getContainer(slot.getItem());
-                if (itemContainer)
-                    StructureMaterials.#subtractContainer(remaining, itemContainer, false);
-            }
+            if (slot.hasItem())
+                StructureMaterials.#subtractAmount(remaining, slot.typeId, slot.amount);
         }
+        if (!includeStorageItems)
+            return;
+        for (const { storageContainer } of StorageItems.findStorageContainers(container))
+            StructureMaterials.#subtractContainer(remaining, storageContainer, false);
     }
 
     static #subtractAmount(remaining, typeId, amount) {
