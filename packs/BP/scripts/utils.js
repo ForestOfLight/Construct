@@ -3,7 +3,7 @@ import { FormCancelationReason } from '@minecraft/server-ui';
 import { specialItemPlacementConversions } from './options/easyPlaceConversions';
 import { blocks, block_sounds } from './blocks';
 import { blockPlacementSignal } from './classes/BlockPlacementSignal';
-import { ShulkerBoxes } from './classes/Materials/ShulkerBoxes';
+import { StorageItems } from './classes/Materials/StorageItems';
 
 export async function forceShow(player, form, timeout = Infinity) {
     const startTick = system.currentTick;
@@ -51,7 +51,7 @@ export function fetchMatchingItemSlotIndex(entity, itemToMatchId) {
     return smallestItemSlotIndex;
 }
 
-export function hasItems(entity, itemIds, { includeShulkers = false } = {}) {
+export function hasItems(entity, itemIds, { includeStorageItems = false } = {}) {
     if (itemIds.length === 0)
         return false;
     const inventory = entity.getComponent(EntityComponentTypes.Inventory)?.container;
@@ -65,10 +65,10 @@ export function hasItems(entity, itemIds, { includeShulkers = false } = {}) {
         if (itemStack && missingCounts[itemStack.typeId] !== void 0)
             missingCounts[itemStack.typeId] -= itemStack.amount;
     }
-    if (includeShulkers) {
+    if (includeStorageItems) {
         for (const itemId of Object.keys(missingCounts)) {
             if (missingCounts[itemId] > 0)
-                missingCounts[itemId] -= ShulkerBoxes.countItems(inventory, itemId);
+                missingCounts[itemId] -= StorageItems.countItems(inventory, itemId);
         }
     }
     return Object.values(missingCounts).every((count) => count <= 0);
@@ -86,14 +86,14 @@ export function applyConversionPatterns(id, patterns, typeRegistry = ItemTypes) 
     return void 0;
 }
 
-export function placeBlock(player, placedBlock, blockToPlace, itemIdsToConsume = [], { includeShulkers = false } = {}) {
+export function placeBlock(player, placedBlock, blockToPlace, itemIdsToConsume = [], { includeStorageItems = false } = {}) {
     system.run(() => {
         for (const itemId of itemIdsToConsume) {
             const itemSlot = fetchMatchingItemSlot(player, itemId);
             if (itemSlot)
                 consumeItem(player, itemSlot);
-            else if (includeShulkers)
-                consumeItemFromShulker(player, itemId);
+            else if (includeStorageItems)
+                consumeItemFromStorageItem(player, itemId);
         }
         placedBlock.setPermutation(blockToPlace);
         handleWaterlogging(placedBlock, blockToPlace);
@@ -114,14 +114,14 @@ function consumeItem(player, itemSlot) {
         giveItem(player, itemSlot, new ItemStack(returnedItemId));
 }
 
-function consumeItemFromShulker(player, itemId) {
+function consumeItemFromStorageItem(player, itemId) {
     const inventory = player.getComponent(EntityComponentTypes.Inventory)?.container;
     if (!inventory)
         return;
-    const match = ShulkerBoxes.findSmallestStack(inventory, itemId);
+    const match = StorageItems.findSmallestStack(inventory, itemId);
     if (!match)
         return;
-    ShulkerBoxes.takeItems(match, 1);
+    StorageItems.takeItems(match, 1);
     const returnedItemIds = applyConversionPatterns(itemId, specialItemPlacementConversions) || [];
     for (const returnedItemId of returnedItemIds)
         giveItemOrDrop(player, new ItemStack(returnedItemId));

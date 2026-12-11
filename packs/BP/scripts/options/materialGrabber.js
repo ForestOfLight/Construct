@@ -108,7 +108,7 @@ function transferMaterialsToPlayer(player, targetContainer, materials) {
     const playerContainer = player.getComponent(EntityComponentTypes.Inventory)?.container;
     if (!playerContainer)
         return;
-    const stillNeeded = StructureMaterials.subtractInventory(materials, playerContainer, { includeItemInventories: true });
+    const stillNeeded = StructureMaterials.subtractInventory(materials, playerContainer, { includeStorageItems: true });
     let transferCount = 0;
     for (let slotIndex = 0; slotIndex < targetContainer.size; slotIndex++) {
         const slot = targetContainer.getSlot(slotIndex);

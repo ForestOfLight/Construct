@@ -11,8 +11,8 @@ vi.mock('../../../../../packs/BP/scripts/classes/Structure/StructureBlockConvert
 const { Raycaster } = await import('../../../../../packs/BP/scripts/classes/Raycaster');
 const { StructureBlockConverter } = await import('../../../../../packs/BP/scripts/classes/Structure/StructureBlockConverter');
 const { StructurePickBlock } = await import('../../../../../packs/BP/scripts/classes/Structure/StructurePickBlock.js');
-const { pullItemsFromShulkers } = await import('../../../../../packs/BP/scripts/options/pullItemsFromShulkers.js');
-const { disablePullItemsFromShulkers } = await import('../../../../../packs/BP/scripts/options/admin/disablePullItemsFromShulkers.js');
+const { pullItemsFromStorageItems } = await import('../../../../../packs/BP/scripts/options/pullItemsFromStorageItems.js');
+const { disablePullItemsFromStorageItems } = await import('../../../../../packs/BP/scripts/options/admin/disablePullItemsFromStorageItems.js');
 
 const PLAYER_ID = 'player1';
 
@@ -20,14 +20,14 @@ function stack(typeId, amount) {
     return new ItemStack(typeId, amount);
 }
 
-function shulker(items) {
+function storageItem(items, typeId = 'minecraft:shulker_box') {
     const container = new Container({ size: 27, items });
     const withInventory = (target) => {
         target.getComponent.mockImplementation((componentId) => (componentId === 'minecraft:inventory' ? { container } : void 0));
-        target.clone.mockImplementation(() => withInventory(stack('minecraft:shulker_box', 1)));
+        target.clone.mockImplementation(() => withInventory(stack(typeId, 1)));
         return target;
     };
-    return { itemStack: withInventory(stack('minecraft:shulker_box', 1)), container };
+    return { itemStack: withInventory(stack(typeId, 1)), container };
 }
 
 function fakePlayer(inventory, gameMode = GameMode.Survival) {
@@ -48,21 +48,21 @@ function fakePlayer(inventory, gameMode = GameMode.Survival) {
 }
 
 function enableOption(value = true) {
-    world.setDynamicProperty(pullItemsFromShulkers.dynamicPropertyKey(PLAYER_ID), value);
+    world.setDynamicProperty(pullItemsFromStorageItems.dynamicPropertyKey(PLAYER_ID), value);
 }
 
-describe('StructurePickBlock with pullItemsFromShulkers', () => {
+describe('StructurePickBlock with pullItemsFromStorageItems', () => {
     let box;
     let inventory;
 
     beforeEach(() => {
         Raycaster.getTargetedStructureBlock.mockReturnValue({ block: {} });
         StructureBlockConverter.sanitizeToPlaceableItemStacks.mockReturnValue([stack('minecraft:stone', 1)]);
-        box = shulker({ 0: stack('minecraft:stone', 10), 1: stack('minecraft:stone', 30) });
+        box = storageItem({ 0: stack('minecraft:stone', 10), 1: stack('minecraft:stone', 30) });
         inventory = new Container({ size: 36, items: { 0: stack('minecraft:dirt', 1), 20: box.itemStack } });
     });
 
-    it('pulls the largest stack out of a shulker box into the hotbar', () => {
+    it('pulls the largest stack out of a storage item into the hotbar', () => {
         enableOption();
         const player = fakePlayer(inventory);
 
@@ -74,7 +74,7 @@ describe('StructurePickBlock with pullItemsFromShulkers', () => {
         expect(box.container.getItem(0).amount).toBe(10);
     });
 
-    it('does nothing with shulker boxes when the option is off', () => {
+    it('does nothing with storage items when the option is off', () => {
         const player = fakePlayer(inventory);
 
         StructurePickBlock.perform(player);
@@ -83,9 +83,9 @@ describe('StructurePickBlock with pullItemsFromShulkers', () => {
         expect(box.container.getItem(1).amount).toBe(30);
     });
 
-    it('does nothing with shulker boxes when an admin disabled the option', () => {
+    it('does nothing with storage items when an admin disabled the option', () => {
         enableOption();
-        world.setDynamicProperty(disablePullItemsFromShulkers.dynamicPropertyKey(), true);
+        world.setDynamicProperty(disablePullItemsFromStorageItems.dynamicPropertyKey(), true);
         const player = fakePlayer(inventory);
 
         StructurePickBlock.perform(player);
@@ -94,7 +94,7 @@ describe('StructurePickBlock with pullItemsFromShulkers', () => {
         expect(box.container.getItem(1).amount).toBe(30);
     });
 
-    it('leaves the shulker box alone when the inventory is full', () => {
+    it('leaves the storage item alone when the inventory is full', () => {
         enableOption();
         for (let i = 0; i < inventory.size; i++) {
             if (!inventory.getItem(i))

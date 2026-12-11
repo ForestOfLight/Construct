@@ -2,8 +2,8 @@ import { EntityComponentTypes, EquipmentSlot, GameMode } from "@minecraft/server
 import { fetchMatchingItemSlotIndex } from "../../utils";
 import { Raycaster } from "../Raycaster";
 import { StructureBlockConverter } from "./StructureBlockConverter";
-import { ShulkerBoxes } from "../Materials/ShulkerBoxes";
-import { pullItemsFromShulkers } from "../../options/pullItemsFromShulkers";
+import { StorageItems } from "../Materials/StorageItems";
+import { pullItemsFromStorageItems } from "../../options/pullItemsFromStorageItems";
 
 export class StructurePickBlock {
     static #HOTBAR_ITEM_SLOTS = 9;
@@ -17,18 +17,18 @@ export class StructurePickBlock {
         const mainHandSlot = equippableComponent?.getEquipmentSlot(EquipmentSlot.Mainhand);
         if (itemSlotIndexToUse !== void 0)
             StructurePickBlock.#swapItemIntoHotbar(player, itemSlotIndexToUse, mainHandSlot);
-        else if (!StructurePickBlock.#tryPickBlockFromShulker(player, mainHandSlot, placeableItemStack.typeId)
+        else if (!StructurePickBlock.#tryPickBlockFromStorageItem(player, mainHandSlot, placeableItemStack.typeId)
             && player.getGameMode() === GameMode.Creative)
             StructurePickBlock.#pickBlockCreative(player, mainHandSlot, placeableItemStack);
     }
 
-    static #tryPickBlockFromShulker(player, mainHandSlot, typeId) {
-        if (!pullItemsFromShulkers.isEnabled(player.id))
+    static #tryPickBlockFromStorageItem(player, mainHandSlot, typeId) {
+        if (!pullItemsFromStorageItems.isEnabled(player.id))
             return false;
         const inventoryContainer = player.getComponent(EntityComponentTypes.Inventory)?.container;
         if (!inventoryContainer)
             return false;
-        const match = ShulkerBoxes.findLargestStack(inventoryContainer, typeId);
+        const match = StorageItems.findLargestStack(inventoryContainer, typeId);
         if (!match)
             return false;
         const firstEmptySlotNum = inventoryContainer.firstEmptySlot();
@@ -36,7 +36,7 @@ export class StructurePickBlock {
             player.onScreenDisplay.setActionBar({ translate: 'construct.pickblock.inventoryfull' });
             return true;
         }
-        const itemStack = ShulkerBoxes.takeItems(match);
+        const itemStack = StorageItems.takeItems(match);
         if (!itemStack)
             return false;
         inventoryContainer.setItem(firstEmptySlotNum, itemStack);

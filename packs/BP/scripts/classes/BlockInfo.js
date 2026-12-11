@@ -3,7 +3,7 @@ import { Raycaster } from '../classes/Raycaster';
 import { fetchMatchingItemSlot } from '../utils';
 import { Builders } from './Builder/Builders';
 import { isBannedBlock } from '../options/fastEasyPlace';
-import { ShulkerBoxes } from './Materials/ShulkerBoxes';
+import { StorageItems } from './Materials/StorageItems';
 
 class BlockInfo {
     static shownToLastTick = new Set();
@@ -80,10 +80,10 @@ class BlockInfo {
     static hasSupply(player, itemId) {
         if (fetchMatchingItemSlot(player, itemId))
             return true;
-        if (!itemId || !Builders.get(player.id).isOptionEnabled('pullItemsFromShulkers'))
+        if (!itemId || !Builders.get(player.id).isOptionEnabled('pullItemsFromStorageItems'))
             return false;
         const inventory = player.getComponent(EntityComponentTypes.Inventory)?.container;
-        return inventory !== void 0 && ShulkerBoxes.hasItem(inventory, itemId);
+        return inventory !== void 0 && StorageItems.hasItem(inventory, itemId);
     }
 
     static getEasyPlaceMessage(player, hit) {
