@@ -2,6 +2,7 @@ import { ItemStack, system } from "@minecraft/server";
 import { Vector } from "../../lib/Vector";
 import { InstanceNotPlacedError } from "../Errors/InstanceNotPlacedError";
 import { StructureBlockConverter } from "../Structure/StructureBlockConverter";
+import { StorageItems } from "./StorageItems";
 
 class StructureMaterials {
     instance;
@@ -91,12 +92,18 @@ class StructureMaterials {
     }
 
     formatString(otherMaterials = void 0) {
-        const materials = otherMaterials || this.#materials;
         const message = { rawtext: [] };
+        for (const line of this.formatLines(otherMaterials))
+            message.rawtext.push(line, { text: '\n' });
+        return message;
+    }
+
+    formatLines(otherMaterials = void 0) {
+        const materials = otherMaterials || this.#materials;
         const sortedTypes = Object.keys(materials).sort(
             (a, b) => materials[b].count - materials[a].count
         );
-        for (const blockType of sortedTypes) {
+        return sortedTypes.map(blockType => {
             let count = materials[blockType].count;
             let countStr = '';
             const stackSize = materials[blockType].stackSize;
@@ -111,11 +118,12 @@ class StructureMaterials {
             }
             if (count > 0)
                 countStr += count;
-            message.rawtext.push({ text: '§3' });
-            message.rawtext.push({ translate: new ItemStack(blockType).localizationKey })
-            message.rawtext.push({ text: `§f: ${countStr}\n` });
-        }
-        return message;
+            return { rawtext: [
+                { text: '§3' },
+                { translate: new ItemStack(blockType).localizationKey },
+                { text: `§f: ${countStr}` }
+            ]};
+        });
     }
 
     #formatShulkerCountString(count, shulkerSize) {
@@ -137,22 +145,33 @@ class StructureMaterials {
         return formattedStackCount;
     }
 
-    static subtractInventory(materials, container) {
+    static subtractInventory(materials, container, { includeStorageItems = false } = {}) {
         const remaining = {};
         for (const [typeId, entry] of Object.entries(materials))
             remaining[typeId] = { count: entry.count, stackSize: entry.stackSize };
+        StructureMaterials.#subtractContainer(remaining, container, includeStorageItems);
+        return remaining;
+    }
+
+    static #subtractContainer(remaining, container, includeStorageItems) {
         for (let slotIndex = 0; slotIndex < container.size; slotIndex++) {
             const slot = container.getSlot(slotIndex);
-            if (!slot.hasItem())
-                continue;
-            const entry = remaining[slot.typeId];
-            if (!entry)
-                continue;
-            entry.count -= slot.amount;
-            if (entry.count <= 0)
-                delete remaining[slot.typeId];
+            if (slot.hasItem())
+                StructureMaterials.#subtractAmount(remaining, slot.typeId, slot.amount);
         }
-        return remaining;
+        if (!includeStorageItems)
+            return;
+        for (const { storageContainer } of StorageItems.findStorageContainers(container))
+            StructureMaterials.#subtractContainer(remaining, storageContainer, false);
+    }
+
+    static #subtractAmount(remaining, typeId, amount) {
+        const entry = remaining[typeId];
+        if (!entry)
+            return;
+        entry.count -= amount;
+        if (entry.count <= 0)
+            delete remaining[typeId];
     }
 }
 

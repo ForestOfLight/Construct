@@ -17,6 +17,7 @@ export default [
       '**/scripts/blockAtlas.js',
       '**/scripts/blockModels.js',
       '**/scripts/blocks.js',
+      '.claude/**',
     ]
   },
   js.configs.recommended,
