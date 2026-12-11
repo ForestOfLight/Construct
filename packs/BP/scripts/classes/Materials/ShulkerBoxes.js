@@ -18,7 +18,6 @@ export class ShulkerBoxes {
         }
     }
 
-    // Yields every stack of typeId inside the shulker boxes in inventoryContainer.
     static *findItems(inventoryContainer, typeId) {
         for (let shulkerSlotIndex = 0; shulkerSlotIndex < inventoryContainer.size; shulkerSlotIndex++) {
             const shulkerSlot = inventoryContainer.getSlot(shulkerSlotIndex);
@@ -65,7 +64,6 @@ export class ShulkerBoxes {
         return largest;
     }
 
-    // Removes up to amount items from a match returned by findItems. Returns the removed ItemStack.
     static takeItems(match, amount = match.amount) {
         const { shulkerSlot, shulkerItemStack, shulkerContainer, index } = match;
         const itemStack = shulkerContainer.getItem(index);
