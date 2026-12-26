@@ -12,6 +12,7 @@ export class VerificationSweep {
     #chunks;
     #skippedChunks = new SkippedChunkTracker();
     #location = new Vector();
+    #verifiedCount = 0;
 
     constructor({ bounds, grid, cellVerifier, observer, origin, knownGrid }) {
         this.#bounds = bounds;
@@ -20,6 +21,17 @@ export class VerificationSweep {
         this.#cellVerifier = cellVerifier;
         this.#observer = observer;
         this.#chunks = new ChunkGrid(origin);
+    }
+
+    // How many cells, counted from the start, are done together with all their neighbors.
+    // Only then is it known which of their faces are hidden.
+    settledCount(volume) {
+        if (this.#verifiedCount >= volume)
+            return volume;
+        const width = this.#bounds.max.x - this.#bounds.min.x;
+        const height = this.#bounds.max.y - this.#bounds.min.y;
+        const neighborDistance = height > 1 ? volume / height : width;
+        return Math.max(0, this.#verifiedCount - neighborDistance);
     }
 
     *run() {
@@ -33,6 +45,7 @@ export class VerificationSweep {
     *#sweepRow(y, z) {
         for (let x = this.#bounds.min.x; x < this.#bounds.max.x;) {
             const endX = this.#sweepChunkSpan(x, y, z);
+            this.#verifiedCount += endX - x;
             yield endX - x;
             x = endX;
         }
@@ -62,6 +75,10 @@ export class VerificationSweep {
 
     #verifyCell(location) {
         const { verificationLevel, flags } = this.#cellVerifier.verify(location);
+        if (verificationLevel === BlockVerificationLevel.Skipped) {
+            this.#skipCell(location);
+            return;
+        }
         this.#grid.setCell(location, verificationLevel, flags);
         this.#knownGrid.setLevel(location, verificationLevel);
         this.#observer.onCellVerified(location, verificationLevel);
@@ -69,6 +86,11 @@ export class VerificationSweep {
 
     #markSkipped(startX, endX, y, z) {
         for (let x = startX; x < endX; x++)
-            this.#grid.setLevel(this.#location.set(x, y, z), BlockVerificationLevel.Skipped);
+            this.#skipCell(this.#location.set(x, y, z));
+    }
+
+    #skipCell(location) {
+        const flags = this.#cellVerifier.flagsWhenSkipped(location, this.#knownGrid.get(location));
+        this.#grid.setCell(location, BlockVerificationLevel.Skipped, flags);
     }
 }

@@ -28,4 +28,16 @@ describe('GridBuffers', () => {
         buffers.commit();
         expect(buffers.known().version).toBe(before);
     });
+
+    it('dropping the completed grid keeps what is known', () => {
+        const buffers = new GridBuffers();
+        buffers.syncKnown(ANCHOR, BOUNDS);
+        const knownGrid = buffers.known();
+        buffers.beginPass(BOUNDS);
+        buffers.commit();
+        expect(buffers.completed()).toBeDefined();
+        buffers.dropCompleted();
+        expect(buffers.completed()).toBeUndefined();
+        expect(buffers.known()).toBe(knownGrid);
+    });
 });

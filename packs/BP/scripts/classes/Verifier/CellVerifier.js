@@ -18,6 +18,12 @@ export class CellVerifier {
         };
     }
 
+    // For a chunk that isn't loaded: which sides the block hides if it's still like it was, or not placed yet.
+    flagsWhenSkipped(location, lastKnownLevel) {
+        const isKnown = lastKnownLevel !== BlockVerificationLevel.Unknown;
+        return this.#shape.flagsFor(location, isKnown ? lastKnownLevel : BlockVerificationLevel.Missing);
+    }
+
     #levelAt(location) {
         const globalLocation = this.#instance.toGlobalCoords(location);
         const worldBlock = this.#instance.getDimension()?.getBlock(globalLocation);

@@ -28,6 +28,11 @@ export class GridBuffers {
         return this.#filling;
     }
 
+    // What's drawn no longer matches this, for example after a move.
+    dropCompleted() {
+        this.#completed = void 0;
+    }
+
     commit() {
         const finished = this.#filling;
         this.#filling = this.#completed;

@@ -24,15 +24,17 @@ export class FaceParticleSpawner {
         this.#molang.setFloat("lifetime", lifetimeSeconds);
     }
 
+    // Returns false if nothing can be drawn there yet, because the chunk isn't loaded.
     spawnFace(face, color, material, scale) {
         this.#setColor(color, material);
         this.#setGeometry(face, scale);
         this.#setUv(face);
         try {
             this.#dimension.spawnParticle(`construct:block_face_${material}`, this.#location, this.#molang);
-        } catch {
-            /* pass */
+        } catch (error) {
+            return error?.name !== "LocationInUnloadedChunkError";
         }
+        return true;
     }
 
     #setColor(color, material) {
