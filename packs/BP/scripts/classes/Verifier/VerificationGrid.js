@@ -86,6 +86,15 @@ export class VerificationGrid {
         return counts;
     }
 
+    locationAt(index) {
+        const withinLayer = index % (this.#sizeX * this.#sizeZ);
+        return {
+            x: this.#min.x + withinLayer % this.#sizeX,
+            y: this.#min.y + Math.floor(index / (this.#sizeX * this.#sizeZ)),
+            z: this.#min.z + Math.floor(withinLayer / this.#sizeX)
+        };
+    }
+
     indexOf(location) {
         return this.#indexOfCoords(location.x, location.y, location.z);
     }

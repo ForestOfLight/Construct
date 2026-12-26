@@ -1,18 +1,21 @@
 import { system } from "@minecraft/server";
+import { TickAllowance } from "../Render/TickAllowance";
 import { BlockBudget } from "./BlockBudget";
 
 export class VerificationRun {
     #sweep;
     #blocksPerTick;
+    #msPerTick;
     #budget = new BlockBudget();
     #steps;
     #runner;
     #settle;
     #completion;
 
-    constructor(sweep, blocksPerTick) {
+    constructor(sweep, blocksPerTick, msPerTick) {
         this.#sweep = sweep;
         this.#blocksPerTick = blocksPerTick;
+        this.#msPerTick = msPerTick;
         this.#completion = new Promise((resolve) => { this.#settle = resolve; });
     }
 
@@ -22,15 +25,23 @@ export class VerificationRun {
         return this.#completion;
     }
 
+    settledCount(volume) {
+        return this.#sweep.settledCount(volume);
+    }
+
     cancel() {
         this.#settleWith(false);
     }
 
     #advance() {
+        // Blocks there was no time for aren't saved up, or a slow tick would make the next ones slow too.
+        if (!this.#budget.isExhausted())
+            this.#budget.clear();
         this.#budget.credit(this.#blocksPerTick);
+        const deadline = TickAllowance.deadline(this.#msPerTick);
         try {
             while (!this.#budget.isExhausted()) {
-                if (!this.#advanceOneStep())
+                if (!this.#advanceOneStep() || Date.now() >= deadline)
                     return;
             }
         } catch (error) {

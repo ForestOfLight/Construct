@@ -4,6 +4,19 @@ import { InstanceNotPlacedError } from "../Errors/InstanceNotPlacedError";
 import { StructureBlockConverter } from "../Structure/StructureBlockConverter";
 import { StorageItems } from "./StorageItems";
 
+// Structures reuse one object for all blocks of the same kind, so each kind is only looked up once.
+const itemsByBlock = new WeakMap();
+
+function itemsOf(block) {
+    let items = itemsByBlock.get(block);
+    if (items === void 0) {
+        items = StructureBlockConverter.toPlaceableItemStacks(block.permutation)
+            .map(({ typeId, maxAmount }) => ({ typeId, maxAmount }));
+        itemsByBlock.set(block, items);
+    }
+    return items;
+}
+
 class StructureMaterials {
     instance;
     #materials;
@@ -78,7 +91,7 @@ class StructureMaterials {
 
     countBlock(block) {
         if (!block) return;
-        for (const itemStack of StructureBlockConverter.toPlaceableItemStacks(block.permutation)) {
+        for (const itemStack of itemsOf(block)) {
             const typeId = itemStack.typeId;
             if (!this.#materials[typeId])
                 this.#materials[typeId] = { count: 0, stackSize: itemStack.maxAmount };

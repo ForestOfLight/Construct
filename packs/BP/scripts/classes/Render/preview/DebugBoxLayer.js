@@ -15,6 +15,10 @@ export class DebugBoxLayer {
         };
     }
 
+    has(index) {
+        return this.#boxes.get(index)?.isVisible === true;
+    }
+
     draw(index, dimension, origin, verificationLevel) {
         if (index === -1)
             return;
@@ -50,8 +54,11 @@ export class DebugBoxLayer {
     }
 
     #restyle(entry, style) {
-        entry.box.color = style.color;
-        entry.box.scale = style.scale;
+        if (entry.style !== style) {
+            entry.box.color = style.color;
+            entry.box.scale = style.scale;
+            entry.style = style;
+        }
         if (entry.isVisible)
             return;
         debugDrawer.addShape(entry.box);
@@ -68,6 +75,6 @@ export class DebugBoxLayer {
         box.color = style.color;
         box.scale = style.scale;
         debugDrawer.addShape(box);
-        return { box, isVisible: true };
+        return { box, style, isVisible: true };
     }
 }

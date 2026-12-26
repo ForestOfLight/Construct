@@ -1,5 +1,6 @@
 import { system } from "@minecraft/server";
 import { Vector } from "../../lib/Vector";
+import { BlockVerificationLevel } from "../Enums/BlockVerificationLevel";
 import { CellVerifier } from "./CellVerifier";
 import { GridBuffers } from "./GridBuffers";
 import { PriorityPass } from "./PriorityPass";
@@ -10,6 +11,10 @@ import { VerificationRun } from "./VerificationRun";
 import { VerificationSweep } from "./VerificationSweep";
 import { InstanceVerifierSettings } from "./InstanceVerifierSettings";
 import { StandaloneVerifierSettings } from "./StandaloneVerifierSettings";
+
+// The first pass after a change is short and has to be fast. The ones after it never stop, so they stay small.
+const PRIORITY_MS_PER_TICK = 7;
+const BACKGROUND_MS_PER_TICK = 2;
 
 export class StructureVerifier {
     #instance;
@@ -41,6 +46,17 @@ export class StructureVerifier {
         return this.#buffers.completed();
     }
 
+    // Gives the finished grid, or else the one being filled in. Only the first `readyCount` cells can be drawn.
+    getDrawableGrid(bounds, volume) {
+        const completed = this.#buffers.completed();
+        if (completed?.matchesBounds(bounds))
+            return { grid: completed, readyCount: volume };
+        const filling = this.#buffers.filling();
+        if (!this.#run || !filling?.matchesBounds(bounds))
+            return void 0;
+        return { grid: filling, readyCount: this.#run.settledCount(volume) };
+    }
+
     getKnownState() {
         if (!this.isEnabled())
             return void 0;
@@ -51,8 +67,10 @@ export class StructureVerifier {
     refresh(isPriority = false) {
         this.#stopLoop();
         this.#cancelRun();
-        if (isPriority)
+        if (isPriority) {
             this.#priorityPass.arm();
+            this.#buffers.dropCompleted();
+        }
         if (this.#instance.isEnabled())
             this.#startLoop();
     }
@@ -76,7 +94,7 @@ export class StructureVerifier {
         if (!completed && !known)
             return;
         const cell = this.#tryVerifyCell(location);
-        if (!cell)
+        if (!cell || cell.verificationLevel === BlockVerificationLevel.Skipped)
             return;
         completed?.setCell(location, cell.verificationLevel, cell.flags);
         this.#buffers.filling()?.setCell(location, cell.verificationLevel, cell.flags);
@@ -111,7 +129,8 @@ export class StructureVerifier {
         this.#syncKnownState();
         this.#run = new VerificationRun(
             this.#newSweep(bounds, shouldRender),
-            this.#blocksPerTick(volume)
+            this.#blocksPerTick(volume),
+            this.#priorityPass.isArmed() ? PRIORITY_MS_PER_TICK : BACKGROUND_MS_PER_TICK
         );
         return this.#run;
     }

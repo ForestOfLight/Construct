@@ -26,6 +26,12 @@ describe('VerificationGrid', () => {
         expect(cells.indexOf({ x: -1, y: 0, z: 0 })).toBe(-1);
     });
 
+    it('an index leads back to its location', () => {
+        const cells = new VerificationGrid({ min: { x: 2, y: 5, z: -1 }, max: { x: 5, y: 7, z: 3 } });
+        for (const location of [{ x: 2, y: 5, z: -1 }, { x: 4, y: 5, z: 2 }, { x: 3, y: 6, z: 0 }])
+            expect(cells.locationAt(cells.indexOf(location))).toEqual(location);
+    });
+
     it('clearing resets levels and flags together', () => {
         const cells = grid();
         cells.setCell(CENTER, BlockVerificationLevel.Match, CellFlags.pack(ALL_SIDES, ALL_SIDES));
